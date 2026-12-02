@@ -418,6 +418,12 @@ class LLMServerManager:
     async def create(cls, *args, **kwargs):
         """Create the LLMServerManager."""
         instance = cls(*args, **kwargs)
+        pool = instance.rollout_config.get("cache_pool")
+        pool_enabled = pool is not None and bool(pool.get("enabled", False))
+        if pool_enabled and instance.rollout_config.get("name") == "vllm":
+            from verl.workers.rollout.vllm_rollout.kv_cache_pool import setup_kv_cache_pool
+
+            setup_kv_cache_pool(instance.rollout_config)
         await instance._initialize_llm_servers()
         await instance._init_global_load_balancer()
         return instance
